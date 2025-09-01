@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Control de Ventilador - Azul</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0984e3 0%, #74b9ff 50%, #a29bfe 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(9, 132, 227, 0.2);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #0984e3, #74b9ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            background: linear-gradient(135deg, #dfe6e9 0%, #b2bec3 100%);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(9, 132, 227, 0.1);
+            transition: transform 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .input-group:hover {
+            transform: translateY(-5px);
+            border-color: #0984e3;
+        }
+
+        .input-group h3 {
+            color: #2d3436;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .slider-container {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #636e72;
+            font-weight: 500;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #b2bec3;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #0984e3, #74b9ff);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(9, 132, 227, 0.3);
+        }
+
+        .value-display {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2d3436;
+            margin-top: 10px;
+        }
+
+        .output-section {
+            background: linear-gradient(135deg, #0984e3 0%, #74b9ff 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin-top: 30px;
+            box-shadow: 0 10px 25px rgba(9, 132, 227, 0.3);
+        }
+
+        .output-section h3 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+
+        .output-value {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .membership-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .membership-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(9, 132, 227, 0.1);
+            border-top: 3px solid #0984e3;
+        }
+
+        .membership-card h4 {
+            color: #2d3436;
+            margin-bottom: 10px;
+        }
+
+        .membership-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .membership-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bar-label {
+            min-width: 60px;
+            font-size: 0.9em;
+            color: #636e72;
+        }
+
+        .bar {
+            flex: 1;
+            height: 20px;
+            background: #dfe6e9;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .bar-fill.temp-low { background: linear-gradient(90deg, #74b9ff, #0984e3); }
+        .bar-fill.temp-med { background: linear-gradient(90deg, #55a3ff, #2d98da); }
+        .bar-fill.temp-high { background: linear-gradient(90deg, #3742fa, #2f3542); }
+        .bar-fill.hum-low { background: linear-gradient(90deg, #a4b0be, #747d8c); }
+        .bar-fill.hum-med { background: linear-gradient(90deg, #5352ed, #3742fa); }
+        .bar-fill.hum-high { background: linear-gradient(90deg, #40739e, #487eb0); }
+        .bar-fill.fan-low { background: linear-gradient(90deg, #70a1ff, #5352ed); }
+        .bar-fill.fan-med { background: linear-gradient(90deg, #3742fa, #2f3542); }
+        .bar-fill.fan-high { background: linear-gradient(90deg, #1e3799, #0c2461); }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .input-section {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌡️ Sistema de Control de Ventilador</h1>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <h3>🌡️ Temperatura (°C)</h3>
+                <div class="slider-container">
+                    <label for="temperatura">Ajustar temperatura:</label>
+                    <input type="range" id="temperatura" min="0" max="50" value="25" step="0.1">
+                    <div class="value-display" id="tempValue">25.0°C</div>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <h3>💧 Humedad (%)</h3>
+                <div class="slider-container">
+                    <label for="humedad">Ajustar humedad:</label>
+                    <input type="range" id="humedad" min="0" max="100" value="50" step="0.1">
+                    <div class="value-display" id="humValue">50.0%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="membership-display">
+            <div class="membership-card">
+                <h4>Grados de Pertenencia - Temperatura</h4>
+                <div class="membership-bars">
+                    <div class="membership-bar">
+                        <span class="bar-label">Baja</span>
+                        <div class="bar">
+                            <div class="bar-fill temp-low" id="tempLow"></div>
+                        </div>
+                        <span id="tempLowValue">0.0</span>
+                    </div>
+                    <div class="membership-bar">
+                        <span class="bar-label">Media</span>
+                        <div class="bar">
+                            <div class="bar-fill temp-med" id="tempMed"></div>
+                        </div>
+                        <span id="tempMedValue">0.0</span>
+                    </div>
+                    <div class="membership-bar">
+                        <span class="bar-label">Alta</span>
+                        <div class="bar">
+                            <div class="bar-fill temp-high" id="tempHigh"></div>
+                        </div>
+                        <span id="tempHighValue">0.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="membership-card">
+                <h4>Grados de Pertenencia - Humedad</h4>
+                <div class="membership-bars">
+                    <div class="membership-bar">
+                        <span class="bar-label">Baja</span>
+                        <div class="bar">
+                            <div class="bar-fill hum-low" id="humLow"></div>
+                        </div>
+                        <span id="humLowValue">0.0</span>
+                    </div>
+                    <div class="membership-bar">
+                        <span class="bar-label">Media</span>
+                        <div class="bar">
+                            <div class="bar-fill hum-med" id="humMed"></div>
+                        </div>
+                        <span id="humMedValue">0.0</span>
+                    </div>
+                    <div class="membership-bar">
+                        <span class="bar-label">Alta</span>
+                        <div class="bar">
+                            <div class="bar-fill hum-high" id="humHigh"></div>
+                        </div>
+                        <span id="humHighValue">0.0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="output-section">
+            <h3>🌀 Velocidad del Ventilador</h3>
+            <div class="output-value" id="fanSpeed">50</div>
+            <p>Velocidad calculada usando lógica difusa</p>
+            
+            <div style="margin-top: 20px;">
+                <div class="membership-card" style="background: rgba(255,255,255,0.9); color: #333;">
+                    <h4>Grados de Pertenencia - Ventilador</h4>
+                    <div class="membership-bars">
+                        <div class="membership-bar">
+                            <span class="bar-label">Lenta</span>
+                            <div class="bar">
+                                <div class="bar-fill fan-low" id="fanLow"></div>
+                            </div>
+                            <span id="fanLowValue">0.0</span>
+                        </div>
+                        <div class="membership-bar">
+                            <span class="bar-label">Media</span>
+                            <div class="bar">
+                                <div class="bar-fill fan-med" id="fanMed"></div>
+                            </div>
+                            <span id="fanMedValue">0.0</span>
+                        </div>
+                        <div class="membership-bar">
+                            <span class="bar-label">Rápida</span>
+                            <div class="bar">
+                                <div class="bar-fill fan-high" id="fanHigh"></div>
+                            </div>
+                            <span id="fanHighValue">0.0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Funciones de pertenencia triangulares
+        function triangularMembership(x, a, b, c) {
+            if (x <= a || x >= c) return 0;
+            if (x === b) return 1;
+            if (x < b) return (x - a) / (b - a);
+            return (c - x) / (c - b);
+        }
+
+        // Funciones de pertenencia trapezoidales
+        function trapezoidalMembership(x, a, b, c, d) {
+            if (x <= a || x >= d) return 0;
+            if (x >= b && x <= c) return 1;
+            if (x < b) return (x - a) / (b - a);
+            return (d - x) / (d - c);
+        }
+
+        // Funciones de pertenencia para temperatura
+        function tempLow(x) {
+            return trapezoidalMembership(x, 0, 0, 15, 25);
+        }
+
+        function tempMed(x) {
+            return triangularMembership(x, 15, 25, 35);
+        }
+
+        function tempHigh(x) {
+            return trapezoidalMembership(x, 25, 35, 50, 50);
+        }
+
+        // Funciones de pertenencia para humedad
+        function humLow(x) {
+            return trapezoidalMembership(x, 0, 0, 30, 50);
+        }
+
+        function humMed(x) {
+            return triangularMembership(x, 30, 50, 70);
+        }
+
+        function humHigh(x) {
+            return trapezoidalMembership(x, 50, 70, 100, 100);
+        }
+
+        // Sistema de inferencia difusa usando reglas
+        function fuzzyInference(temp, hum) {
+            // Calcular grados de pertenencia
+            const tLow = tempLow(temp);
+            const tMed = tempMed(temp);
+            const tHigh = tempHigh(temp);
+            
+            const hLow = humLow(hum);
+            const hMed = humMed(hum);
+            const hHigh = humHigh(hum);
+
+            // Reglas difusas (usando operador MIN para AND)
+            const rules = [
+                // Si temp baja
+                { condition: Math.min(tLow, hLow), output: 20 },   // temp baja AND hum baja -> ventilador lento
+                { condition: Math.min(tLow, hMed), output: 25 },   // temp baja AND hum media -> ventilador lento
+                { condition: Math.min(tLow, hHigh), output: 30 },  // temp baja AND hum alta -> ventilador lento-medio
+                
+                // Si temp media
+                { condition: Math.min(tMed, hLow), output: 40 },   // temp media AND hum baja -> ventilador medio
+                { condition: Math.min(tMed, hMed), output: 50 },   // temp media AND hum media -> ventilador medio
+                { condition: Math.min(tMed, hHigh), output: 65 },  // temp media AND hum alta -> ventilador medio-alto
+                
+                // Si temp alta
+                { condition: Math.min(tHigh, hLow), output: 70 },  // temp alta AND hum baja -> ventilador alto
+                { condition: Math.min(tHigh, hMed), output: 80 },  // temp alta AND hum media -> ventilador alto
+                { condition: Math.min(tHigh, hHigh), output: 90 }  // temp alta AND hum alta -> ventilador muy alto
+            ];
+
+            // Defusificación usando método de centroide ponderado
+            let numerator = 0;
+            let denominator = 0;
+            
+            rules.forEach(rule => {
+                numerator += rule.condition * rule.output;
+                denominator += rule.condition;
+            });
+
+            const fanSpeed = denominator > 0 ? numerator / denominator : 50;
+
+            // Calcular grados de pertenencia de la salida
+            const fanLowMembership = Math.max(0, Math.min(1, (40 - fanSpeed) / 20));
+            const fanMedMembership = fanSpeed <= 30 ? 0 : 
+                                  fanSpeed <= 50 ? (fanSpeed - 30) / 20 : 
+                                  fanSpeed <= 70 ? (70 - fanSpeed) / 20 : 0;
+            const fanHighMembership = Math.max(0, Math.min(1, (fanSpeed - 60) / 30));
+
+            return {
+                fanSpeed: Math.round(fanSpeed),
+                tempMemberships: { low: tLow, med: tMed, high: tHigh },
+                humMemberships: { low: hLow, med: hMed, high: hHigh },
+                fanMemberships: { low: fanLowMembership, med: fanMedMembership, high: fanHighMembership }
+            };
+        }
+
+        // Actualizar visualización
+        function updateDisplay() {
+            const temp = parseFloat(document.getElementById('temperatura').value);
+            const hum = parseFloat(document.getElementById('humedad').value);
+            
+            document.getElementById('tempValue').textContent = temp.toFixed(1) + '°C';
+            document.getElementById('humValue').textContent = hum.toFixed(1) + '%';
+            
+            const result = fuzzyInference(temp, hum);
+            document.getElementById('fanSpeed').textContent = result.fanSpeed;
+
+            // Actualizar barras de temperatura
+            updateMembershipBar('tempLow', 'tempLowValue', result.tempMemberships.low);
+            updateMembershipBar('tempMed', 'tempMedValue', result.tempMemberships.med);
+            updateMembershipBar('tempHigh', 'tempHighValue', result.tempMemberships.high);
+
+            // Actualizar barras de humedad
+            updateMembershipBar('humLow', 'humLowValue', result.humMemberships.low);
+            updateMembershipBar('humMed', 'humMedValue', result.humMemberships.med);
+            updateMembershipBar('humHigh', 'humHighValue', result.humMemberships.high);
+
+            // Actualizar barras de ventilador
+            updateMembershipBar('fanLow', 'fanLowValue', result.fanMemberships.low);
+            updateMembershipBar('fanMed', 'fanMedValue', result.fanMemberships.med);
+            updateMembershipBar('fanHigh', 'fanHighValue', result.fanMemberships.high);
+        }
+
+        function updateMembershipBar(barId, valueId, membership) {
+            const bar = document.getElementById(barId);
+            const value = document.getElementById(valueId);
+            
+            bar.style.width = (membership * 100) + '%';
+            value.textContent = membership.toFixed(2);
+        }
+
+        // Event listeners
+        document.getElementById('temperatura').addEventListener('input', updateDisplay);
+        document.getElementById('humedad').addEventListener('input', updateDisplay);
+
+        // Inicializar
+        updateDisplay();
+    </script>
+</body>
+</html>
